@@ -18,6 +18,10 @@
 plugin:
     command:
         prefix: 'xxx' # 指令前缀
+    plugins:
+        name: # 替换为具体插件名
+            - id: id # 替换为具体的实例id
+              config: xxx # 自定义追加配置项
 ```
 
 ## 日志
