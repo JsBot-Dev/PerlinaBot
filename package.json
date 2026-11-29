@@ -2,6 +2,9 @@
     "name": "perlinabot",
     "version": "1.0.0",
     "description": "Next-generation cross-platform chatbot framework",
+    "workspaces": [
+        "src/plugin/bundled/*"
+    ],
     "keywords": [
         "Bot",
         "OneBot"
@@ -15,8 +18,11 @@
         "start": "tsx src/app.ts",
         "dev": "tsx watch src/app.ts",
         "format": "prettier --write .",
-        "format:check": "prettier --check .",
-        "check:type": "tsc --noEmit"
+        "format:all": "prettier --write . --ignore-path .prettierignore",
+        "check:format": "prettier --check .",
+        "check:type": "tsc --noEmit",
+        "check": "npm run check:type && npm run check:format",
+        "precommit": "npm run format && npm run check"
     },
     "dependencies": {
         "@types/node": "^26.6.6",

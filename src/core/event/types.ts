@@ -1,9 +1,13 @@
+import type { PerlinaBotMessageSender } from '@core/types'
 import type { PerlinaBotEventProcessor } from './processor'
+import type { PerlinaBotLogger } from '..'
 
 export type PerlinaBotEventLineStatus =
     'Running' | 'Stopping' | 'Stopped' | 'Idle'
 export interface PerlinaBotEventLineOptions {
     processor: PerlinaBotEventProcessor
+    sender: PerlinaBotMessageSender
+    logger: PerlinaBotLogger
     eventTimeoutMs?: number
 }
 export interface PerlinaBotEventLineCounter {
@@ -13,10 +17,4 @@ export interface PerlinaBotEventLineCounter {
     processing: number
     failed: number
     cancelled: number
-}
-export class PerlinaBotEventLineError extends Error {
-    constructor(...args: any[]) {
-        super(...args)
-        this.name = 'PerlinaBotEventLineError'
-    }
 }

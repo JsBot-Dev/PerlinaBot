@@ -1,0 +1,4 @@
+# Prettier 3 默认同时读取 .gitignore 和 .prettierignore。
+# `format:all` 通过 --ignore-path 只使用本文件，因此会一并格式化
+# data/、src/plugin/external/ 等被 .gitignore 忽略的目录。
+# node_modules、.git、.svn 等目录由 Prettier 强制忽略，无需在此列出。

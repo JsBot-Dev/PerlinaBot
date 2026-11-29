@@ -1,10 +1,11 @@
 import type { PerlinaBotEvent } from '@core/types'
 import type { PerlinaBotEventContext } from './context'
+import type { PerlinaBotListener } from './handler'
 
 export abstract class PerlinaBotEventProcessor {
-    abstract onEvent(handler:(event:PerlinaBotEvent)=>void): void
+    abstract onEvent(handler: PerlinaBotListener): () => void
     abstract process(
         event: PerlinaBotEvent,
-        context: PerlinaBotEventContext
+        context: PerlinaBotEventContext,
     ): void | Promise<void>
 }

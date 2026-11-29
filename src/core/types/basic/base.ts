@@ -8,7 +8,7 @@ export interface PerlinaBotGroup {
     group_id: string
     group_name?: string
 }
-export type Platform = 'SnowLuma'
+export type Platform = 'SnowLuma' | 'Console'
 export interface PerlinaBotPlatform {
     type: Platform | (string & {})
     name: string
@@ -22,3 +22,12 @@ export type PerlinaBotSession =
           type: 'Private'
           user: PerlinaBotUser
       }
+export interface PerlinaBotMessageTarget {
+    platform: PerlinaBotPlatform
+    self_id: string
+    session: PerlinaBotSession
+}
+export interface PerlinaBotSendResult {
+    message_id: string
+    time: number
+}

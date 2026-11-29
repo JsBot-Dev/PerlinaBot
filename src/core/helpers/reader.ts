@@ -2,11 +2,11 @@ import { load, YAMLException } from 'js-yaml'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ZodError, type ZodType } from 'zod'
-import { PerlinaBotReadError } from './errors'
+import { PerlinaBotReadError } from '@core/types'
 
 export async function readYamlFile<T = unknown>(
     filePath: string,
-    schema?: ZodType<T>
+    schema?: ZodType<T>,
 ): Promise<T> {
     const detail = `==> \x1b[31m${filePath}\x1b[0m`
     try {
@@ -20,7 +20,7 @@ export async function readYamlFile<T = unknown>(
             const issues = error.issues
                 .map(
                     (issue) =>
-                        `==> [${issue.path.join('.')}] \x1b[36m${issue.message}\x1b[0m`
+                        `==> [${issue.path.join('.')}] \x1b[36m${issue.message}\x1b[0m`,
                 )
                 .join('\n')
             throw new PerlinaBotReadError(message + issues)
@@ -59,7 +59,9 @@ export async function readYamlFile<T = unknown>(
                 default: {
                     throw new PerlinaBotReadError(
                         `Failed to read file(${error.code})\n` + detail,
-                        { cause: error }
+                        {
+                            cause: error,
+                        },
                     )
                 }
             }
@@ -69,7 +71,7 @@ export async function readYamlFile<T = unknown>(
             `Unknown error while reading file\n${detail}\n==> \x1b[36m${
                 (error as Error)?.message ?? String(error)
             }\x1b[0m`,
-            { cause: error }
+            { cause: error },
         )
     }
 }

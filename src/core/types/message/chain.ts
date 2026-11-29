@@ -3,7 +3,7 @@ import type { PerlinaBotMessageSegment } from './segment'
 export class PerlinaBotMessageChain<IsReply extends boolean = false> {
     #chain: Readonly<PerlinaBotMessageSegment[]>
     constructor(message?: PerlinaBotMessageSegment[]) {
-        this.#chain = message ?? []
+        this.#chain = [...(message ?? [])]
     }
     text(message: string) {
         return new PerlinaBotMessageChain<IsReply>([
@@ -48,7 +48,7 @@ export class PerlinaBotMessageChain<IsReply extends boolean = false> {
         ])
     }
     build(): readonly PerlinaBotMessageSegment[] {
-        return this.#chain
+        return [...this.#chain]
     }
 }
 export function chain() {

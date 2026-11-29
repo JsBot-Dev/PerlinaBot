@@ -6,15 +6,24 @@
 
 不再局限于 `SnowLuma` 提供的 `OneBot v11` 标准接口
 
-
 ## 部署
 
 当前版本仍处于 **开发版本** ，暂不提供部署方式
 
 ## 配置文件
 
-配置文件位于 `data/config/bot.config.yaml` ，目前无可配置项，但必须写入以避免报错。
+配置文件位于 `data/config/bot.config.yaml`，目前可配置项如下。
+
 ```yaml
-config:
-    name: 'xxx'
+plugin:
+    command:
+        prefix: 'xxx' # 指令前缀
+```
+
+## 日志
+
+通过环境变量 `LOG_LEVEL` 控制日志级别：`debug`、`info`、`warn`、`error`，默认 `info`。
+
+```bash
+LOG_LEVEL=debug npm run dev
 ```

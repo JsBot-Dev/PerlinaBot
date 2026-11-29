@@ -1,6 +1,7 @@
 {
     // Visit https://aka.ms/tsconfig to read more about this file
     "compilerOptions": {
+        "noEmit": true,
         // File Layout
         // "rootDir": "./src",
         // "outDir": "./dist",
@@ -42,5 +43,5 @@
         }
     },
     "include": ["./src", "./test"],
-    "exclude": ["*.bak.*"]
+    "exclude": ["**/*.bak.*"]
 }

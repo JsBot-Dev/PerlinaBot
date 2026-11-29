@@ -163,5 +163,10 @@ tmp/
 *~
 
 # Bot Data Files
-/data
-/src/plugin/external
+/data/**/*
+!/data/**/
+!/data/**/*example*
+/src/plugin/external/*
+
+# Workspace Setting
+.vscode

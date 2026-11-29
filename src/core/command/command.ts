@@ -1,7 +1,8 @@
+import type { PerlinaBotMessageEvent } from '@core/types'
 import type { PerlinaBotCommandBuilder } from './builder'
-import type { PerlinaBotEventHandler } from './types'
+import type { PerlinaBotHandler } from '@core/event'
 
 export interface PerlinaBotCommand {
-    subcommand(name: string): PerlinaBotCommandBuilder
-    handler(handler: PerlinaBotEventHandler): void
+    subcommand(plugin: string, name: string): PerlinaBotCommandBuilder
+    handler(handler: PerlinaBotHandler<PerlinaBotMessageEvent>): void
 }
