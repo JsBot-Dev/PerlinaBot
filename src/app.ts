@@ -48,6 +48,7 @@ try {
         processor: Host,
         sender: Host,
         logger: rootLogger,
+        eventTimeoutMs: config.eventline.timeoutMs,
     })
 
     await Host.setup()

@@ -38,6 +38,7 @@ export class PerlinaBotEventContext<
                     this.event.message_type === 'Group'
                         ? { type: 'Group', group: this.event.group }
                         : { type: 'Private', user: this.event.sender },
+                message_id: this.event.message_id,
             }
         }
 
@@ -46,6 +47,7 @@ export class PerlinaBotEventContext<
                 platform: this.event.platform,
                 self_id: this.event.self_id,
                 session: this.event.session,
+                message_id: this.event.message_id,
             }
         }
 

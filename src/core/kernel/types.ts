@@ -8,4 +8,5 @@ export interface PerlinaBotKernelOptions {
     logger: PerlinaBotLogger
     sender: PerlinaBotMessageSender
     processor: PerlinaBotEventProcessor
+    eventTimeoutMs: number
 }

@@ -14,6 +14,10 @@ export class PerlinaBotKernel {
             processor: options.processor,
             sender: options.sender,
             logger: options.logger.child('EventLine'),
+            eventTimeoutMs: options.eventTimeoutMs,
+            concurrency: this.#config.eventline.concurrency,
+            queueLimit: this.#config.eventline.queueLimit,
+            dropPolicy: this.#config.eventline.dropPolicy,
         })
     }
     start() {

@@ -7,6 +7,7 @@ export class PerlinaBotError extends Error {
     }
 }
 export class PerlinaBotEventLineError extends PerlinaBotError {}
+export class PerlinaBotEventTimeoutError extends PerlinaBotEventLineError {}
 export class PerlinaBotReadError extends PerlinaBotError {}
 export class PerlinaBotSendError extends PerlinaBotError {}
 export class PerlinaBotBoundaryError extends PerlinaBotError {

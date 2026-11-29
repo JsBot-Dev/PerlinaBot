@@ -26,6 +26,7 @@ export interface PerlinaBotMessageTarget {
     platform: PerlinaBotPlatform
     self_id: string
     session: PerlinaBotSession
+    message_id: string
 }
 export interface PerlinaBotSendResult {
     message_id: string

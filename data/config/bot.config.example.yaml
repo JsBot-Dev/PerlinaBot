@@ -1,3 +1,9 @@
+eventline:
+    concurrency: 4
+    timeoutMs: 5000
 plugin:
     command:
         prefix: '/'
+    plugins:
+        ConsoleAdapter:
+            - id: console-1

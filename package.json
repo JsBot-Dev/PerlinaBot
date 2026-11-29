@@ -3,7 +3,8 @@
     "version": "1.0.0",
     "description": "Next-generation cross-platform chatbot framework",
     "workspaces": [
-        "src/plugin/bundled/*"
+        "src/plugin/bundled/*",
+        "src/plugin/external/*"
     ],
     "keywords": [
         "Bot",
