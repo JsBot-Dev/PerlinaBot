@@ -23,6 +23,7 @@ export type PerlinaBotErrorScope =
     | 'EventLine'
     | 'Middleware'
     | 'Command'
+    | 'Notify'
     | 'Plugin-Setup'
     | 'Plugin-Clean'
     | 'Adapter-Start'

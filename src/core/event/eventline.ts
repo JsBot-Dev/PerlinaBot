@@ -92,10 +92,7 @@ export class PerlinaBotEventLine {
         )
     }
     start() {
-        if (this.#state === 'Running') {
-            this.#logger.debug('EventLine 已在运行')
-            return
-        }
+        if (this.#state === 'Running') return
 
         if (this.#state === 'Stopping')
             throw new PerlinaBotEventLineError(`The eventline is stopping`)
@@ -116,13 +113,6 @@ export class PerlinaBotEventLine {
             timedOut: 0,
             dropped: 0,
         }
-        this.#logger.info('EventLine 启动', {
-            generation: this.#generation,
-            timeoutMs: this.#eventTimeoutMs,
-            concurrency: this.#concurrency,
-            queueLimit: this.#queueLimit,
-            dropPolicy: this.#dropPolicy,
-        })
         this.#worker = this.#loop(this.#generation)
     }
     push(event: PerlinaBotEvent): PerlinaBotEventLinePushResult {
@@ -173,11 +163,6 @@ export class PerlinaBotEventLine {
 
         const key = eventSessionKey(event)
         this.#queue.push({ event, key })
-        this.#logger.debug('事件入队', {
-            eventType: event.event_type,
-            session: key,
-            queue: this.#queue.length,
-        })
         this.#wake?.()
         return { accepted: true, dropped, queue: this.#queue.length }
     }
@@ -208,13 +193,6 @@ export class PerlinaBotEventLine {
 
             this.#busy.add(item.key)
             this.#inFlight++
-            this.#logger.debug('事件调度', {
-                generation,
-                eventType: item.event.event_type,
-                session: item.key,
-                inFlight: this.#inFlight,
-                queue: this.#queue.length,
-            })
 
             const task = this.#run(item, generation)
             this.#tasks.add(task)
@@ -225,7 +203,7 @@ export class PerlinaBotEventLine {
     }
     async #run(item: PerlinaBotQueuedEvent, generation: number) {
         try {
-            await this.#solve(item, generation)
+            await this.#solve(item)
         } catch (error) {
             this.#logger.error(
                 '事件处理失败',
@@ -246,7 +224,7 @@ export class PerlinaBotEventLine {
             this.#wake?.()
         }
     }
-    async #solve(item: PerlinaBotQueuedEvent, generation: number) {
+    async #solve(item: PerlinaBotQueuedEvent) {
         const { event, key: session } = item
         const counter = this.#counter
         const abort = this.#abort
@@ -259,14 +237,7 @@ export class PerlinaBotEventLine {
             controller.signal,
             this.#sender,
         )
-        const startedAt = Date.now()
         counter.processing++
-        this.#logger.debug('事件处理开始', {
-            generation,
-            eventType: event.event_type,
-            session,
-            processing: counter.processing,
-        })
 
         let timer: ReturnType<typeof setTimeout> | null = null
         let timedOut = false
@@ -304,31 +275,16 @@ export class PerlinaBotEventLine {
         try {
             await Promise.race([work, timeout, stopped])
             counter.processed++
-            this.#logger.debug('事件处理完成', {
-                generation,
-                eventType: event.event_type,
-                session,
-                durationMs: Date.now() - startedAt,
-            })
         } catch (error) {
             if (timedOut) {
                 counter.timedOut++
                 this.#logger.warn('事件处理超时', {
-                    generation,
                     eventType: event.event_type,
                     session,
                     timeoutMs: this.#eventTimeoutMs,
-                    durationMs: Date.now() - startedAt,
                 })
-                this.#watchLate(event, session, work, startedAt, '超时')
             } else if (abort.signal.aborted) {
                 counter.cancelled++
-                this.#logger.debug('事件处理取消', {
-                    generation,
-                    eventType: event.event_type,
-                    session,
-                })
-                this.#watchLate(event, session, work, startedAt, '取消')
             } else {
                 counter.failed++
                 throw new PerlinaBotEventLineError('Event processing failed', {
@@ -346,34 +302,6 @@ export class PerlinaBotEventLine {
             counter.processing--
         }
     }
-    #watchLate(
-        event: PerlinaBotEvent,
-        session: string,
-        work: Promise<void>,
-        startedAt: number,
-        reason: string,
-    ) {
-        void work.then(
-            () => {
-                this.#logger.debug(`${reason}事件迟到完成`, {
-                    eventType: event.event_type,
-                    session,
-                    durationMs: Date.now() - startedAt,
-                })
-            },
-            (error: unknown) => {
-                this.#logger.debug(
-                    `${reason}事件迟到失败`,
-                    {
-                        eventType: event.event_type,
-                        session,
-                        durationMs: Date.now() - startedAt,
-                    },
-                    error,
-                )
-            },
-        )
-    }
     #wait() {
         return new Promise<void>((resolve) => {
             this.#wake = resolve
@@ -389,17 +317,10 @@ export class PerlinaBotEventLine {
             return
         }
 
-        const generation = this.#generation
         this.#state = 'Stopping'
         const discarded = this.#queue.length
         this.#queue.length = 0
         this.#counter.dropped += discarded
-        this.#logger.info('EventLine 停止', {
-            generation,
-            discarded,
-            processing: this.#counter.processing,
-            inFlight: this.#inFlight,
-        })
         this.#wake?.()
         this.#wake = null
         this.#abort.abort(new Error('EventLine Stopped'))
@@ -417,10 +338,6 @@ export class PerlinaBotEventLine {
         this.#busy.clear()
         this.#inFlight = 0
         this.#state = 'Stopped'
-        this.#logger.info('EventLine 已停止', {
-            generation,
-            counter: this.counter,
-        })
     }
     async #settle(work: Promise<unknown> | null, message: string) {
         if (work === null) return

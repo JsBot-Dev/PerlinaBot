@@ -1,17 +1,13 @@
 import z from 'zod'
-import type { PerlinaBotPluginContextInter } from './context'
-import type {
-    PerlinaBotEvent,
-    PerlinaBotMessageSegment,
-    PerlinaBotMessageTarget,
-    PerlinaBotPlatform,
-    PerlinaBotSendResult,
-} from '@core/types'
+import type { PerlinaBotPluginContext } from './context'
+import type { PerlinaBotEvent } from '@core/types'
 import type { PerlinaBotHandler } from '@core/event'
+
+export type { PerlinaBotAdapter, PerlinaBotEmit } from '@core/adapter/types'
 
 export const PerlinaBotPluginMetaSchema = z.object({
     Name: z.string(),
-    MaxInstance: z.number().optional(),
+    MaxInstance: z.number().int().min(1).optional(),
     Export: z.string().optional().default('apply'),
 })
 export type PerlinaBotPluginMeta = z.infer<typeof PerlinaBotPluginMetaSchema>
@@ -22,19 +18,11 @@ export interface PerlinaBotLoadedPlugin {
     config: unknown
 }
 export type PerlinaBotPlugin = (
-    ctx: PerlinaBotPluginContextInter,
+    ctx: PerlinaBotPluginContext,
     config: unknown,
 ) => void | Promise<void>
 export type PerlinaBotPluginType = 'Bundled-Plugin' | 'External-Plugin'
-export type PerlinaBotEmit = (event: PerlinaBotEvent) => void | Promise<void>
-export interface PerlinaBotAdapter {
-    platform: PerlinaBotPlatform
-    start(emit: PerlinaBotEmit): (() => void) | Promise<() => void> | undefined
-    send(
-        message: PerlinaBotMessageSegment[],
-        target: PerlinaBotMessageTarget,
-    ): Promise<PerlinaBotSendResult>
-}
+
 export interface PerlinaBotMiddleware<
     TEvent extends PerlinaBotEvent = PerlinaBotEvent,
 > {

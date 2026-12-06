@@ -1,54 +1,63 @@
-import type { PerlinaBotCommandNode } from '@core/command'
-import {
-    PerlinaBotCommandTreeBuilder,
-    type PerlinaBotCommandBuilder,
-} from '@core/command/builder'
-import type { PerlinaBotAdapter, PerlinaBotMiddleware } from './types'
+import type { PerlinaBotCommandBuilder } from '@core/command/builder'
+import type { PerlinaBotEventDispatcher } from '@core/event/dispatcher'
+import type {
+    PerlinaBotAdapter,
+    PerlinaBotAdapterRegistrar,
+} from '@core/adapter/types'
 import type { PerlinaBotHandler } from '@core/event'
-import type { PerlinaBotLogger } from '@core/logger'
+import type { PerlinaBotEventOf, PerlinaBotEventType } from '@core/types'
 
 export interface PerlinaBotPluginContextInter {
     readonly id: string
     command(name: string): PerlinaBotCommandBuilder
-    get commands(): readonly PerlinaBotCommandNode[]
     adapter(handler: PerlinaBotAdapter): void
     middleware(handler: PerlinaBotHandler): void
+    on(handler: PerlinaBotHandler): void
+    on<E extends PerlinaBotEventType>(
+        event_type: E,
+        handler: PerlinaBotHandler<PerlinaBotEventOf<E>>,
+    ): void
 }
 export class PerlinaBotPluginContext implements PerlinaBotPluginContextInter {
     readonly id: string
-    readonly #tree: PerlinaBotCommandTreeBuilder
-    readonly #adapters: PerlinaBotAdapter[]
-    readonly #middlewares: PerlinaBotMiddleware[]
-    readonly #logger: PerlinaBotLogger
+    readonly #dispatcher: PerlinaBotEventDispatcher
+    readonly #adapters: PerlinaBotAdapterRegistrar
     constructor(
         id: string,
-        tree: PerlinaBotCommandTreeBuilder,
-        adapters: PerlinaBotAdapter[],
-        middlewares: PerlinaBotMiddleware[],
-        logger: PerlinaBotLogger,
+        dispatcher: PerlinaBotEventDispatcher,
+        adapters: PerlinaBotAdapterRegistrar,
     ) {
         this.id = id
-        this.#tree = tree
+        this.#dispatcher = dispatcher
         this.#adapters = adapters
-        this.#middlewares = middlewares
-        this.#logger = logger
     }
     command(name: string): PerlinaBotCommandBuilder {
-        this.#logger.debug('注册命令', { plugin: this.id, command: name })
-        return this.#tree.command(this.id, name)
+        return this.#dispatcher.command(this.id, name)
     }
     adapter(handler: PerlinaBotAdapter): void {
-        this.#logger.debug('注册适配器', {
-            plugin: this.id,
-            platform: `${handler.platform.type}:${handler.platform.name}`,
-        })
-        this.#adapters.push(handler)
+        this.#adapters.register(this.id, handler)
     }
     middleware(handler: PerlinaBotHandler): void {
-        this.#logger.debug('注册中间件', { plugin: this.id })
-        this.#middlewares.push({ plugin: this.id, handler })
+        this.#dispatcher.middleware(this.id, handler)
     }
-    get commands(): readonly PerlinaBotCommandNode[] {
-        return [...this.#tree.commands]
+    on(handler: PerlinaBotHandler): void
+    on<E extends PerlinaBotEventType>(
+        event_type: E,
+        handler: PerlinaBotHandler<PerlinaBotEventOf<E>>,
+    ): void
+    on(
+        event_typeOrHandler: PerlinaBotEventType | PerlinaBotHandler,
+        handler?: PerlinaBotHandler,
+    ) {
+        if (typeof event_typeOrHandler === 'function') {
+            this.#dispatcher.on(this.id, 'All-Event', event_typeOrHandler)
+            return
+        }
+
+        if (!handler) {
+            throw new Error('on(event_type,handler) requires handler')
+        }
+
+        this.#dispatcher.on(this.id, event_typeOrHandler, handler)
     }
 }

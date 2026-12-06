@@ -16,7 +16,6 @@ async function searchPlugins(
     logger: PerlinaBotLogger,
 ) {
     const subDir = pluginType === 'Bundled-Plugin' ? 'bundled' : 'external'
-    logger.debug('扫描插件目录', { type: pluginType })
     const files = await fg(`src/plugin/${subDir}/*/meta.yaml`, {
         absolute: true,
         onlyFiles: true,
@@ -53,19 +52,13 @@ export async function pluginLoader(
     instances: PerlinaBotBasicConfig['plugins'],
     logger: PerlinaBotLogger,
 ) {
-    logger.debug('加载插件', { type: pluginType })
     const dirs = await searchPlugins(pluginType, logger)
-    logger.info('发现插件', { type: pluginType, count: dirs.length })
     const plugins: PerlinaBotLoadedPlugin[] = []
     for (const pluginDirs of dirs) {
         const meta = await readYamlFile(
             pluginDirs.meta,
             PerlinaBotPluginMetaSchema,
         )
-        logger.debug('读取插件元数据', {
-            name: meta.Name,
-            meta: pluginDirs.meta,
-        })
         const absolute = pathToFileURL(pluginDirs.entry).href
         const apply = (await import(absolute))[meta.Export]
         if (typeof apply !== 'function') {
@@ -85,11 +78,6 @@ export async function pluginLoader(
 
         for (const entry of entries.slice(0, limit)) {
             const { id, ...config } = entry
-            logger.info('加载插件实例', {
-                name: meta.Name,
-                id,
-                type: pluginType,
-            })
             plugins.push({
                 name: meta.Name,
                 id,
@@ -99,6 +87,5 @@ export async function pluginLoader(
         }
     }
 
-    logger.info('插件加载完成', { type: pluginType, count: plugins.length })
     return plugins
 }

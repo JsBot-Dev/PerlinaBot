@@ -1,5 +1,7 @@
 export * from './context'
+export * from './dispatcher'
 export * from './eventline'
+export * from './pipeline'
 export * from './processor'
 export * from './types'
 export * from './handler'
