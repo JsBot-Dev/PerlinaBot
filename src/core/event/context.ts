@@ -11,15 +11,9 @@ export class PerlinaBotEventContext<
 > {
     readonly #sender: PerlinaBotMessageSender
     readonly event: TEvent
-    readonly signal: AbortSignal
     #stopped: boolean
-    constructor(
-        event: TEvent,
-        signal: AbortSignal,
-        sender: PerlinaBotMessageSender,
-    ) {
+    constructor(event: TEvent, sender: PerlinaBotMessageSender) {
         this.event = event
-        this.signal = signal
         this.#sender = sender
         this.#stopped = false
     }

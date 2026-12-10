@@ -78,7 +78,7 @@ export class PerlinaBotEventDispatcher {
                 continue
             }
 
-            if (context.signal.aborted || context.stopped) return
+            if (context.stopped) return
 
             try {
                 await guard(
@@ -103,7 +103,7 @@ export class PerlinaBotEventDispatcher {
             }
         }
 
-        if (context.signal.aborted || context.stopped) return
+        if (context.stopped) return
 
         if (event.event_type === 'Message') {
             const match = this.#router.lookup(event)

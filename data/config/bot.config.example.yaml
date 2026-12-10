@@ -1,6 +1,3 @@
-eventline:
-    concurrency: 4
-    timeoutMs: 5000
 plugin:
     command:
         prefix: '/'

@@ -25,9 +25,8 @@ LOG_LEVEL=debug npm run dev  # 日志级别 debug/info/warn/error，默认 info
 
 ## 架构
 
-- `src/app.ts` 的启动流程：`configLoader` -> 分别对 bundled 和 external 插件执行 `pluginLoader` -> `Host.setup()` -> `Kernel.start()` -> 注册 `Host.onEvent` -> `Host.start()`；SIGINT/SIGTERM 会停止 kernel 和 host。
-- `src/core/kernel` 只是 `src/core/event/eventline.ts` 的薄封装。事件线仍串行处理（一次一个事件）；5 秒超时只会中止 signal，不会抢占忽略该 signal 的 handler；`stop()` 会丢弃队列并最多等 5 秒。不要假设 `docs/plan/PLAN.md` 的阶段 B 已实现。
-- `docs/plan/PLAN.md` 是路线图，不是当前 API；阶段 A 已完成，B/C/D 未完成。`host.ts` 仍负责命令路由、适配器注册、中间件和事件处理；计划中的 `adapter/registry.ts`、`command/router.ts` 等尚不存在。
+- `src/app.ts` 的启动流程：`configLoader` -> 分别对 bundled 和 external 插件执行 `pluginLoader` -> `Kernel.start()`（内部依次 `Host.setup()`、`Host.start()`）；SIGINT/SIGTERM 会停止 kernel 和 host。
+- `src/core/kernel` 只负责 host 的 setup/start/stop 与状态。适配器上报的事件在 `PerlinaBotPluginHost.#emit` 中直接调用 dispatcher：不排队、不限制并发、无单事件超时；同一会话的事件可能并发，插件不要依赖事件顺序；处理异常会被捕获并记录。
 - 只有 `Message` 事件会进入命令分发；`Outgoing` 消息在命令匹配前被忽略，`Notice`、`Request`、`Meta` 仍是 TODO。命令匹配只使用第一个 `text` 段。
 - `src/core/types/` 是领域模型（事件、消息段、会话），不是 TypeScript 的环境类型声明。
 - 别名：`@/*` -> `src`，`@core/*` -> `src/core`。

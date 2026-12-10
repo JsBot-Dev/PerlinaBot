@@ -5,7 +5,7 @@ import { guard } from '@core/helpers'
 import type { PerlinaBotEventContext } from './context'
 import type { PerlinaBotHandler } from './handler'
 
-export type PerlinaBotMiddlewareOutcome = 'Continue' | 'Stopped' | 'Aborted'
+export type PerlinaBotMiddlewareOutcome = 'Continue' | 'Stopped'
 
 export class PerlinaBotMiddlewarePipeline {
     readonly #middlewares: PerlinaBotMiddleware[] = []
@@ -21,8 +21,6 @@ export class PerlinaBotMiddlewarePipeline {
         context: PerlinaBotEventContext,
     ): Promise<PerlinaBotMiddlewareOutcome> {
         for (const middleware of this.#middlewares) {
-            if (context.signal.aborted) return 'Aborted'
-
             if (context.stopped) return 'Stopped'
 
             try {
@@ -47,8 +45,6 @@ export class PerlinaBotMiddlewarePipeline {
                 )
             }
         }
-
-        if (context.signal.aborted) return 'Aborted'
 
         if (context.stopped) return 'Stopped'
 

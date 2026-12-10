@@ -6,8 +6,6 @@ export class PerlinaBotError extends Error {
         this.name = new.target.name
     }
 }
-export class PerlinaBotEventLineError extends PerlinaBotError {}
-export class PerlinaBotEventTimeoutError extends PerlinaBotEventLineError {}
 export class PerlinaBotReadError extends PerlinaBotError {}
 export class PerlinaBotSendError extends PerlinaBotError {}
 export class PerlinaBotBoundaryError extends PerlinaBotError {
@@ -20,7 +18,6 @@ export class PerlinaBotBoundaryError extends PerlinaBotError {
     }
 }
 export type PerlinaBotErrorScope =
-    | 'EventLine'
     | 'Middleware'
     | 'Command'
     | 'Notify'

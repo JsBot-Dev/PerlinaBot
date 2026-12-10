@@ -10,6 +10,3 @@ export interface PerlinaBotNotify {
     event_type: PerlinaBotEventType | 'All-Event'
     plugin: string
 }
-export type PerlinaBotListener<
-    TEvent extends PerlinaBotEvent = PerlinaBotEvent,
-> = (event: TEvent) => void | Promise<void>

@@ -1,5 +1,4 @@
-import type { PerlinaBotEventContext } from '@core/event/context'
-import { PerlinaBotEventProcessor } from '@core/event/processor'
+import { PerlinaBotEventContext } from '@core/event/context'
 import { PerlinaBotEventDispatcher } from '@core/event/dispatcher'
 import type {
     PerlinaBotEvent,
@@ -10,13 +9,11 @@ import type { PerlinaBotLoadedPlugin } from './types'
 import { PerlinaBotPluginContext } from './context'
 import { guard, normalizeOutgoingMessage } from '@core/helpers'
 import type { PerlinaBotBasicConfig } from '@core/config'
-import type { PerlinaBotListener } from '@core/event'
 import type { PerlinaBotLogger } from '@core/logger'
 import { PerlinaBotAdapterRegistry } from '@core/adapter'
 
-export class PerlinaBotPluginHost extends PerlinaBotEventProcessor {
+export class PerlinaBotPluginHost {
     #plugins: PerlinaBotLoadedPlugin[]
-    #handlers: Set<PerlinaBotListener> = new Set()
     readonly #dispatcher: PerlinaBotEventDispatcher
     readonly #adapters: PerlinaBotAdapterRegistry
     #logger: PerlinaBotLogger
@@ -26,7 +23,6 @@ export class PerlinaBotPluginHost extends PerlinaBotEventProcessor {
         config: PerlinaBotBasicConfig,
         logger: PerlinaBotLogger,
     ) {
-        super()
         this.#plugins = plugins
         this.#logger = logger
         this.#dispatcher = new PerlinaBotEventDispatcher(
@@ -70,18 +66,6 @@ export class PerlinaBotPluginHost extends PerlinaBotEventProcessor {
     async stop() {
         await this.#adapters.stop()
     }
-    onEvent(handler: PerlinaBotListener) {
-        this.#handlers.add(handler)
-        return () => {
-            this.#handlers.delete(handler)
-        }
-    }
-    process(
-        event: PerlinaBotEvent,
-        context: PerlinaBotEventContext,
-    ): Promise<void> {
-        return this.#dispatcher.dispatch(event, context)
-    }
     get summary() {
         return {
             plugins: this.#plugins.length,
@@ -92,26 +76,25 @@ export class PerlinaBotPluginHost extends PerlinaBotEventProcessor {
     }
     async #emit(event: PerlinaBotEvent) {
         const platform = `${event.platform.type}:${event.platform.name}`
-        for (const handler of this.#handlers) {
-            try {
-                await guard(
-                    {
-                        scope: 'Adapter-Emit',
-                        eventType: event.event_type,
-                        platform,
-                    },
-                    () => handler(event),
-                )
-            } catch (error) {
-                this.#logger.error(
-                    '适配器事件处理失败',
-                    {
-                        eventType: event.event_type,
-                        platform,
-                    },
-                    error,
-                )
-            }
+        const context = new PerlinaBotEventContext(event, this)
+        try {
+            await guard(
+                {
+                    scope: 'Adapter-Emit',
+                    eventType: event.event_type,
+                    platform,
+                },
+                () => this.#dispatcher.dispatch(event, context),
+            )
+        } catch (error) {
+            this.#logger.error(
+                '事件处理失败',
+                {
+                    eventType: event.event_type,
+                    platform,
+                },
+                error,
+            )
         }
     }
 }
