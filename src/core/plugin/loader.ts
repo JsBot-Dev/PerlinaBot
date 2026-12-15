@@ -10,6 +10,8 @@ import {
 import { pathToFileURL } from 'node:url'
 import type { PerlinaBotBasicConfig } from '@core/config'
 import type { PerlinaBotLogger } from '@core/logger'
+import z from 'zod'
+import { isZodSchema } from './utils'
 
 async function searchPlugins(
     pluginType: PerlinaBotPluginType,
@@ -60,7 +62,10 @@ export async function pluginLoader(
             PerlinaBotPluginMetaSchema,
         )
         const absolute = pathToFileURL(pluginDirs.entry).href
-        const apply = (await import(absolute))[meta.Export]
+        const module = await import(absolute)
+        const apply = module[meta.Export]
+        const schema = module['Schema']
+
         if (typeof apply !== 'function') {
             throw new TypeError(`${absolute} 中的导出 ${meta.Export} 不是函数 `)
         }
@@ -88,12 +93,15 @@ export async function pluginLoader(
 
             seen.add(entry.id)
 
-            const { id, ...config } = entry
+            const { id, ...rawConfig } = entry
+
             plugins.push({
                 name: meta.Name,
                 id,
                 plugin: apply,
-                config,
+                config: isZodSchema(schema)
+                    ? schema.parse(rawConfig)
+                    : rawConfig,
             })
         }
     }
