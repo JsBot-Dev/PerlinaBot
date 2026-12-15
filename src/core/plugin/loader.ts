@@ -76,7 +76,18 @@ export async function pluginLoader(
             })
         }
 
+        const seen = new Set<string>()
         for (const entry of entries.slice(0, limit)) {
+            if (seen.has(entry.id)) {
+                logger.warn('插件实例 id 重复，已跳过', {
+                    name: meta.Name,
+                    id: entry.id,
+                })
+                continue
+            }
+
+            seen.add(entry.id)
+
             const { id, ...config } = entry
             plugins.push({
                 name: meta.Name,

@@ -63,9 +63,6 @@ export class PerlinaBotEventDispatcher {
         context: PerlinaBotEventContext,
     ): Promise<void> {
         const platform = `${event.platform.type}:${event.platform.name}`
-        if (event.event_type === 'Message' && event.direction === 'Outgoing') {
-            return
-        }
 
         const outcome = await this.#middlewares.run(event, context)
         if (outcome !== 'Continue') return
@@ -106,6 +103,8 @@ export class PerlinaBotEventDispatcher {
         if (context.stopped) return
 
         if (event.event_type === 'Message') {
+            if (event.direction === 'Outgoing') return
+
             const match = this.#router.lookup(event)
             if (match) await this.#execute(event, context, match, platform)
         }

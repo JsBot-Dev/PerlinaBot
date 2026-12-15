@@ -39,10 +39,10 @@ LOG_LEVEL=debug npm run dev  # 日志级别 debug/info/warn/error，默认 info
 - 适配器：`ctx.adapter({ platform, start, send })`。标识为 `${platform.type}:${platform.name}`；重复标识在启动时告警并跳过。`start` 可以返回 dispose 函数。
 - 配置：`plugins: { PluginName: [{ id, ...config }] }`，键是 meta 的 `Name`，`id` 必填。发现即加载：省略某个插件会加载一个默认实例（id 为 `Name`，config 为空）；显式写 `[]` 则完全不加载该插件。实例数超过 `MaxInstance` 会被截断并告警。
 - `data/**`（`*.example*` 除外）和 `src/plugin/external/*` 已被 gitignore。本地配置和外部插件不会出现在 git 中；不要把它们当作无用文件删除。
-- 根 `package.json` 只把 `src/plugin/bundled/*` 声明为 workspace；bundled 插件如需第三方依赖，要在插件目录放 `package.json` 后在根目录安装。external 插件的依赖不会被根安装自动处理。
+- 根 `package.json` 的 `workspaces` 同时匹配 `src/plugin/bundled/*` 与 `src/plugin/external/*`；`src/plugin/external/*` 被 gitignore，CI/新克隆不会包含 external 目录，external 插件的依赖需在本机各插件目录分别安装。
 
 ## 代码风格
 
 - Prettier：4 空格、单引号、不加分号、80 列，并启用 `prettier-plugin-padding-lines`（会插入空行）。先运行 `npm run format`，再运行 `npm run check`。
 - TypeScript 在 strict 之外还开启了 `exactOptionalPropertyTypes`、`noUncheckedIndexedAccess` 和 `verbatimModuleSyntax`。类型导入请用 `import type`，不要把 `undefined` 赋给可选属性。
-- 文档（`README.md`、`docs/plan/PLAN.md`）使用中文；新文档也请用中文。运行时消息中英文混用。代码标识符使用英文。
+- 文档（`README.md`、`AGENTS.md`）使用中文；新文档也请用中文。运行时消息中英文混用。代码标识符使用英文。

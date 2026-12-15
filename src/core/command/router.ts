@@ -18,12 +18,13 @@ function countCommands(nodes: readonly PerlinaBotCommandNode[]): number {
 }
 
 export class PerlinaBotCommandRouter {
-    readonly #tree = new PerlinaBotCommandTreeBuilder()
+    readonly #tree: PerlinaBotCommandTreeBuilder
     readonly #prefix: string
     readonly #logger: PerlinaBotLogger
     constructor(options: PerlinaBotCommandRouterOptions) {
         this.#prefix = options.prefix
         this.#logger = options.logger
+        this.#tree = new PerlinaBotCommandTreeBuilder(this.#logger)
     }
     register(plugin: string, name: string): PerlinaBotCommandBuilder {
         const existing = this.#tree.commands.find((node) => node.name === name)

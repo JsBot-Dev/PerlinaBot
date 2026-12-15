@@ -122,13 +122,4 @@ export class PerlinaBotAdapterRegistry implements PerlinaBotAdapterRegistrar {
     get size(): number {
         return this.#running.size
     }
-    get registeredCount(): number {
-        return this.#registered.size
-    }
-    get snapshot() {
-        return {
-            registered: this.#registered.size,
-            running: [...this.#running.keys()],
-        }
-    }
 }

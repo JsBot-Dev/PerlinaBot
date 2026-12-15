@@ -71,7 +71,7 @@ export class PerlinaBotPluginHost {
             plugins: this.#plugins.length,
             commands: this.#dispatcher.commandCount,
             middlewares: this.#dispatcher.middlewareCount,
-            adapters: this.#adapters.registeredCount,
+            adapters: this.#adapters.size,
         }
     }
     async #emit(event: PerlinaBotEvent) {

@@ -1,6 +1,6 @@
 plugin:
     command:
         prefix: '/'
-    plugins:
-        ConsoleAdapter:
-            - id: console-1
+plugins:
+    ConsoleAdapter:
+        - id: console-1

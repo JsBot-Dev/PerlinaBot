@@ -2,16 +2,21 @@ import type { PerlinaBotMessageEvent } from '@core/types'
 import type { PerlinaBotCommand } from './command'
 import type { PerlinaBotCommandMatch, PerlinaBotCommandNode } from './node'
 import type { PerlinaBotHandler } from '@core/event'
+import type { PerlinaBotLogger } from '@core/logger'
 
 export class PerlinaBotCommandTreeBuilder {
     #root = new Map<string, PerlinaBotCommandNode>()
+    constructor(readonly logger: PerlinaBotLogger) {}
     command(plugin: string, name: string) {
         const node = this.#root.get(name)
-        if (node) return new PerlinaBotCommandBuilder(node, plugin)
+        if (node) {
+            node.plugin = plugin
+            return new PerlinaBotCommandBuilder(node, plugin, this.logger)
+        }
 
         const newNode = { name, plugin, subcommands: [] }
         this.#root.set(name, newNode)
-        return new PerlinaBotCommandBuilder(newNode, plugin)
+        return new PerlinaBotCommandBuilder(newNode, plugin, this.logger)
     }
     resolve(parts: string[]): PerlinaBotCommandMatch | undefined {
         const [name, ...rest] = parts
@@ -49,19 +54,36 @@ export class PerlinaBotCommandBuilder implements PerlinaBotCommand {
     constructor(
         readonly node: PerlinaBotCommandNode,
         readonly plugin: string,
+        readonly logger: PerlinaBotLogger,
     ) {}
     subcommand(name: string): PerlinaBotCommandBuilder {
-        let child = this.node.subcommands.find((node) => node.name === name)
-        if (!child) {
-            child = {
-                name,
-                plugin: this.plugin,
-                subcommands: [],
+        const existing = this.node.subcommands.find(
+            (node) => node.name === name,
+        )
+        if (existing) {
+            if (existing.plugin !== this.plugin) {
+                this.logger.warn('子命令名冲突，后注册者覆盖', {
+                    command: `${this.node.name} ${name}`,
+                    owner: existing.plugin,
+                    plugin: this.plugin,
+                })
             }
-            this.node.subcommands.push(child)
+
+            existing.plugin = this.plugin
+            return new PerlinaBotCommandBuilder(
+                existing,
+                this.plugin,
+                this.logger,
+            )
         }
 
-        return new PerlinaBotCommandBuilder(child, this.plugin)
+        const child: PerlinaBotCommandNode = {
+            name,
+            plugin: this.plugin,
+            subcommands: [],
+        }
+        this.node.subcommands.push(child)
+        return new PerlinaBotCommandBuilder(child, this.plugin, this.logger)
     }
     handler(handler: PerlinaBotHandler<PerlinaBotMessageEvent>): void {
         this.node.plugin = this.plugin

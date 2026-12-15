@@ -30,5 +30,6 @@ export interface PerlinaBotMessageTarget {
 }
 export interface PerlinaBotSendResult {
     message_id: string
+    /** Unix 毫秒时间戳 */
     time: number
 }
