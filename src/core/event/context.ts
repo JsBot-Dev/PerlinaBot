@@ -1,3 +1,4 @@
+import type { PerlinaBotCommandMatch } from '@core/command'
 import type {
     PerlinaBotEvent,
     PerlinaBotMessageSender,
@@ -11,11 +12,17 @@ export class PerlinaBotEventContext<
 > {
     readonly #sender: PerlinaBotMessageSender
     readonly event: TEvent
+    readonly #command?: PerlinaBotCommandMatch
     #stopped: boolean
-    constructor(event: TEvent, sender: PerlinaBotMessageSender) {
+    constructor(
+        event: TEvent,
+        sender: PerlinaBotMessageSender,
+        command?: PerlinaBotCommandMatch,
+    ) {
         this.event = event
         this.#sender = sender
         this.#stopped = false
+        if (command) this.#command = command
     }
     stopPropagation() {
         this.#stopped = true
@@ -63,5 +70,18 @@ export class PerlinaBotEventContext<
     }
     narrow<T extends TEvent>(): PerlinaBotEventContext<T> {
         return this as unknown as PerlinaBotEventContext<T>
+    }
+    get args(): string[] {
+        return [...(this.#command?.args ?? [])]
+    }
+    withCommand(command: PerlinaBotCommandMatch) {
+        const context = new PerlinaBotEventContext(
+            this.event,
+            this.#sender,
+            command,
+        )
+        if (this.#stopped) context.stopPropagation()
+
+        return context
     }
 }

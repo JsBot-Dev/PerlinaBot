@@ -133,7 +133,10 @@ export class PerlinaBotEventDispatcher {
                 eventType: event.event_type,
                 platform,
             },
-            () => handler(context.narrow<PerlinaBotMessageEvent>()),
+            () =>
+                handler(
+                    context.narrow<PerlinaBotMessageEvent>().withCommand(match),
+                ),
         )
     }
     get commandCount(): number {

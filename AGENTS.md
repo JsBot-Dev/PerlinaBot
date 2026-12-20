@@ -34,6 +34,7 @@ LOG_LEVEL=debug npm run dev  # 日志级别 debug/info/warn/error，默认 info
 ## 插件
 
 - 发现路径：`src/plugin/bundled/*/meta.yaml` 和 `src/plugin/external/*/meta.yaml`；每个目录还需要 `main.ts`。`meta.yaml` 字段：`Name`（必填）、`MaxInstance`、`Export`（默认 `apply`）。该导出必须是函数，调用形式为 `(ctx, config)`。
+- 插件模块可选导出 `Schema`（zod schema），用于校验去掉 `id` 后的实例 config；未导出时 config 原样透传。显式配置校验失败会跳过该实例并告警；需要必填配置的插件在未配置时会跳过默认实例并告警。单个插件加载失败（meta 读取、import、导出不是函数）只告警并跳过，不终止启动。
 - 命令：`ctx.command('name')` 中的名字不含配置前缀（`plugin.command.prefix`，默认 `/`），可接 `.subcommand()`，最后用 `.handler((event, context) => ...)`。`context.reply()` 接受字符串、消息段数组或 `chain()`。
 - 命令输入按 `.` 或空格拆分；只检查第一个 `text` 段。叶子节点把剩余 token 作为 `args`；有子命令的节点遇到未知 token 会直接不匹配，不再回退到父节点 handler。
 - 适配器：`ctx.adapter({ platform, start, send })`。标识为 `${platform.type}:${platform.name}`；重复标识在启动时告警并跳过。`start` 可以返回 dispose 函数。
