@@ -1,8 +1,12 @@
-import type { PerlinaBotMessageEvent } from '@core/types'
 import type { PerlinaBotCommand } from './command'
 import type { PerlinaBotCommandMatch, PerlinaBotCommandNode } from './node'
 import type { PerlinaBotHandler } from '@core/event'
 import type { PerlinaBotLogger } from '@core/logger'
+import type { PerlinaBotMessageEvent } from '@core/types'
+
+function copyNode(node: PerlinaBotCommandNode): PerlinaBotCommandNode {
+    return { ...node, subcommands: node.subcommands.map(copyNode) }
+}
 
 export class PerlinaBotCommandTreeBuilder {
     #root = new Map<string, PerlinaBotCommandNode>()
@@ -17,6 +21,56 @@ export class PerlinaBotCommandTreeBuilder {
         const newNode = { name, plugin, subcommands: [] }
         this.#root.set(name, newNode)
         return new PerlinaBotCommandBuilder(newNode, plugin, this.logger)
+    }
+    mergeRoots(roots: readonly PerlinaBotCommandNode[]): void {
+        const conflicts = new Map<string, string[]>()
+        for (const root of roots) {
+            const existing = this.#root.get(root.name)
+            if (existing) {
+                this.#mergeNode(existing, root, root.name, conflicts)
+            } else {
+                this.#root.set(root.name, copyNode(root))
+            }
+        }
+        for (const [command, plugins] of conflicts) {
+            this.logger.warn('命令名冲突，已禁用该路径', { command, plugins })
+        }
+    }
+    #mergeNode(
+        existing: PerlinaBotCommandNode,
+        incoming: PerlinaBotCommandNode,
+        path: string,
+        conflicts: Map<string, string[]>,
+    ): void {
+        if (incoming.handler) {
+            if (existing.conflicts) {
+                existing.conflicts.push(incoming.plugin)
+                conflicts.set(path, existing.conflicts)
+            } else if (existing.handler) {
+                existing.conflicts = [existing.plugin, incoming.plugin]
+                conflicts.set(path, existing.conflicts)
+                delete existing.handler
+            } else {
+                existing.plugin = incoming.plugin
+                existing.handler = incoming.handler
+            }
+        }
+
+        for (const child of incoming.subcommands) {
+            const existingChild = existing.subcommands.find(
+                (node) => node.name === child.name,
+            )
+            if (existingChild) {
+                this.#mergeNode(
+                    existingChild,
+                    child,
+                    `${path} ${child.name}`,
+                    conflicts,
+                )
+            } else {
+                existing.subcommands.push(copyNode(child))
+            }
+        }
     }
     resolve(parts: string[]): PerlinaBotCommandMatch | undefined {
         const [name, ...rest] = parts
@@ -61,15 +115,6 @@ export class PerlinaBotCommandBuilder implements PerlinaBotCommand {
             (node) => node.name === name,
         )
         if (existing) {
-            if (existing.plugin !== this.plugin) {
-                this.logger.warn('子命令名冲突，后注册者覆盖', {
-                    command: `${this.node.name} ${name}`,
-                    owner: existing.plugin,
-                    plugin: this.plugin,
-                })
-            }
-
-            existing.plugin = this.plugin
             return new PerlinaBotCommandBuilder(
                 existing,
                 this.plugin,

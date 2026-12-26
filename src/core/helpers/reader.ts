@@ -1,8 +1,8 @@
+import { PerlinaBotReadError } from '@core/types'
 import { load, YAMLException } from 'js-yaml'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ZodError, type ZodType } from 'zod'
-import { PerlinaBotReadError } from '@core/types'
 
 export async function readYamlFile<T = unknown>(
     filePath: string,

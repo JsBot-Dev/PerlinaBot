@@ -80,8 +80,9 @@ if (isZodSchema(schema)) {
 验证：临时脚本（仓库根 `probe.ts`，跑完删除）：
 
 ```ts
-import { pluginLoader } from '@core/plugin/loader'
 import { PerlinaBotLogger } from '@core/logger'
+import { pluginLoader } from '@core/plugin/loader'
+
 const log = new PerlinaBotLogger('t', 'error')
 const picked = await pluginLoader(
     'External-Plugin',

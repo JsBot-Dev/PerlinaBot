@@ -1,5 +1,5 @@
-import type { PerlinaBotMessage } from '../message'
 import type { PerlinaBotGroup, PerlinaBotUser } from '../basic/base'
+import type { PerlinaBotMessage } from '../message'
 import type { PerlinaBotBaseEvent } from './base'
 
 export type PerlinaBotMessageType = 'Group' | 'Private'

@@ -1,44 +1,37 @@
+import type { PerlinaBotPluginDispose } from './types'
+import type { PerlinaBotAdapter } from '@core/adapter/types'
 import type { PerlinaBotCommandBuilder } from '@core/command/builder'
-import type { PerlinaBotEventDispatcher } from '@core/event/dispatcher'
-import type {
-    PerlinaBotAdapter,
-    PerlinaBotAdapterRegistrar,
-} from '@core/adapter/types'
 import type { PerlinaBotHandler } from '@core/event'
 import type { PerlinaBotEventOf, PerlinaBotEventType } from '@core/types'
 
-export interface PerlinaBotPluginContextInter {
-    readonly id: string
+export interface PluginRegistration {
     command(name: string): PerlinaBotCommandBuilder
-    adapter(handler: PerlinaBotAdapter): void
+    adapter(adapter: PerlinaBotAdapter): void
     middleware(handler: PerlinaBotHandler): void
-    on(handler: PerlinaBotHandler): void
-    on<E extends PerlinaBotEventType>(
-        event_type: E,
-        handler: PerlinaBotHandler<PerlinaBotEventOf<E>>,
+    on(
+        type: PerlinaBotEventType | 'All-Event',
+        handler: PerlinaBotHandler,
     ): void
+    onStop(dispose: PerlinaBotPluginDispose): void
 }
-export class PerlinaBotPluginContext implements PerlinaBotPluginContextInter {
-    readonly id: string
-    readonly #dispatcher: PerlinaBotEventDispatcher
-    readonly #adapters: PerlinaBotAdapterRegistrar
-    constructor(
-        id: string,
-        dispatcher: PerlinaBotEventDispatcher,
-        adapters: PerlinaBotAdapterRegistrar,
-    ) {
-        this.id = id
-        this.#dispatcher = dispatcher
-        this.#adapters = adapters
+export class PerlinaBotPluginContext {
+    readonly name: string
+    readonly #registration: PluginRegistration
+    constructor(name: string, registration: PluginRegistration) {
+        this.name = name
+        this.#registration = registration
     }
     command(name: string): PerlinaBotCommandBuilder {
-        return this.#dispatcher.command(this.id, name)
+        return this.#registration.command(name)
     }
     adapter(handler: PerlinaBotAdapter): void {
-        this.#adapters.register(this.id, handler)
+        this.#registration.adapter(handler)
     }
     middleware(handler: PerlinaBotHandler): void {
-        this.#dispatcher.middleware(this.id, handler)
+        this.#registration.middleware(handler)
+    }
+    onStop(dispose: PerlinaBotPluginDispose): void {
+        this.#registration.onStop(dispose)
     }
     on(handler: PerlinaBotHandler): void
     on<E extends PerlinaBotEventType>(
@@ -50,7 +43,7 @@ export class PerlinaBotPluginContext implements PerlinaBotPluginContextInter {
         handler?: PerlinaBotHandler,
     ) {
         if (typeof event_typeOrHandler === 'function') {
-            this.#dispatcher.on(this.id, 'All-Event', event_typeOrHandler)
+            this.#registration.on('All-Event', event_typeOrHandler)
             return
         }
 
@@ -58,6 +51,6 @@ export class PerlinaBotPluginContext implements PerlinaBotPluginContextInter {
             throw new Error('on(event_type,handler) requires handler')
         }
 
-        this.#dispatcher.on(this.id, event_typeOrHandler, handler)
+        this.#registration.on(event_typeOrHandler, handler)
     }
 }

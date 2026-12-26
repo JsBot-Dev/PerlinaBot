@@ -18,11 +18,13 @@
 plugin:
     command:
         prefix: 'xxx' # 指令前缀
-plugins:
-    name: # 替换为具体插件名
-        - id: id # 替换为具体的实例id
-          option: value # 其余键直接作为该实例的配置
 ```
+
+插件配置文件位于 `data/plugin/<插件 name>.config.yaml`，用于向插件 `apply(ctx, config)` 传入配置；导出 schema 的插件会在加载时校验。
+
+## 插件启停
+
+`apply(ctx, config)` 成功返回后，命令、中间件、订阅和适配器才会生效。初始化失败时，这些注册会被丢弃，不影响后续插件。可用 `ctx.onStop()` 登记清理回调：初始化失败时立即清理该插件，正常停机时在适配器停止后逆序清理插件及其回调。停止后的 Kernel 不可重新启动。
 
 ## 事件处理
 

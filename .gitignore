@@ -166,7 +166,10 @@ tmp/
 /data/**/*
 !/data/**/
 !/data/**/*example*
-/src/plugin/external/*
+/src/plugin/*
 
 # Workspace Setting
 .vscode
+
+# Plan Files
+*_PLAN.md

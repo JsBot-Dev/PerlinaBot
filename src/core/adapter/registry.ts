@@ -1,3 +1,10 @@
+import type {
+    PerlinaBotAdapter,
+    PerlinaBotAdapterRegistrar,
+    PerlinaBotEmit,
+} from './types'
+import { guard } from '@core/helpers'
+import type { PerlinaBotLogger } from '@core/logger'
 import {
     PerlinaBotSendError,
     type PerlinaBotMessageSegment,
@@ -5,13 +12,6 @@ import {
     type PerlinaBotPlatform,
     type PerlinaBotSendResult,
 } from '@core/types'
-import type {
-    PerlinaBotAdapter,
-    PerlinaBotAdapterRegistrar,
-    PerlinaBotEmit,
-} from './types'
-import type { PerlinaBotLogger } from '@core/logger'
-import { guard } from '@core/helpers'
 
 interface PerlinaBotAdapterRegistration {
     plugin: string

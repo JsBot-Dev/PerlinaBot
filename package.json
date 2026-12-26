@@ -2,13 +2,12 @@
     "name": "perlinabot",
     "version": "1.0.0",
     "description": "Next-generation cross-platform chatbot framework",
-    "workspaces": [
-        "src/plugin/bundled/*",
-        "src/plugin/external/*"
-    ],
     "keywords": [
         "Bot",
         "OneBot"
+    ],
+    "workspaces": [
+        "src/plugin/*"
     ],
     "license": "AGPL-3.0-or-later",
     "author": "J-SLY",
@@ -16,8 +15,8 @@
     "main": "src/app.ts",
     "scripts": {
         "test": "vitest",
-        "start": "tsx src/app.ts",
-        "dev": "tsx watch src/app.ts",
+        "start": "npm run check && tsx src/app.ts",
+        "dev": "npm run check && tsx watch src/app.ts",
         "format": "prettier --write .",
         "format:all": "prettier --write . --ignore-path .prettierignore",
         "check:format": "prettier --check .",
@@ -37,6 +36,7 @@
         "@types/js-yaml": "^4.0.9",
         "prettier": "^3.10.0",
         "prettier-plugin-padding-lines": "^0.1.0",
+        "@trivago/prettier-plugin-sort-imports": "^7.0.0",
         "vitest": "^5.1.0"
     }
 }

@@ -5,6 +5,7 @@ export interface PerlinaBotCommandNode {
     name: string
     plugin: string
     handler?: PerlinaBotHandler<PerlinaBotMessageEvent>
+    conflicts?: string[]
     subcommands: PerlinaBotCommandNode[]
 }
 

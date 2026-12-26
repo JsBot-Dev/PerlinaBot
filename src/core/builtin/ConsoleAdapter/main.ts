@@ -1,18 +1,19 @@
-import type { PerlinaBotPluginContextInter } from '@core/plugin/context'
 import { normalizeToString } from '@core/helpers'
+import type { PerlinaBotPluginContext } from '@core/plugin/context'
 import { createInterface } from 'node:readline'
 
-export function apply(ctx: PerlinaBotPluginContextInter) {
-    const stdio = createInterface({
-        input: process.stdin,
-        output: process.stdout,
-    })
+export const name = 'Console-Adapter'
+export function apply(ctx: PerlinaBotPluginContext) {
     ctx.adapter({
         platform: {
             type: 'Console',
-            name: ctx.id,
+            name: ctx.name,
         },
         start(emit) {
+            const stdio = createInterface({
+                input: process.stdin,
+                output: process.stdout,
+            })
             stdio.on('line', async (line) => {
                 if (!line.trim()) return
 
@@ -39,7 +40,7 @@ export function apply(ctx: PerlinaBotPluginContextInter) {
         },
         async send(message) {
             const text = normalizeToString(message)
-            stdio.write(text)
+            process.stdout.write(text + '\n')
             return { message_id: String(Date.now()), time: Date.now() }
         },
     })

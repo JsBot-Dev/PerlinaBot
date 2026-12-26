@@ -1,6 +1,6 @@
+import type { PerlinaBotKernelOptions } from './types'
 import { type PerlinaBotBasicConfig } from '@core/config'
 import type { PerlinaBotLogger } from '@core/logger'
-import type { PerlinaBotKernelOptions } from './types'
 import { PerlinaBotPluginHost } from '@core/plugin'
 
 export type PerlinaBotKernelState =
@@ -26,8 +26,8 @@ export class PerlinaBotKernel {
             return
         }
 
-        if (this.#state === 'Stopping') {
-            throw new Error('Kernel 正在停止，无法启动')
+        if (this.#state === 'Stopping' || this.#state === 'Stopped') {
+            throw new Error('Kernel 正在停止或已停止，无法启动')
         }
 
         try {

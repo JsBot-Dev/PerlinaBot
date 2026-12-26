@@ -1,25 +1,14 @@
+import { PerlinaBotLogger } from './core'
 import { configLoader } from '@core/config'
 import { PerlinaBotKernel } from '@core/kernel'
 import { pluginLoader } from '@core/plugin/loader'
-import { PerlinaBotLogger } from './core'
 
 const rootLogger = new PerlinaBotLogger('PerlinaBot')
 
 try {
     const config = await configLoader('data/config/bot.config.yaml')
 
-    const loadLogger = rootLogger.child('Plugin:Load')
-    const bundledPlugins = await pluginLoader(
-        'Bundled-Plugin',
-        config.plugins,
-        loadLogger,
-    )
-    const externalPlugins = await pluginLoader(
-        'External-Plugin',
-        config.plugins,
-        loadLogger,
-    )
-    const plugins = [...bundledPlugins, ...externalPlugins]
+    const plugins = await pluginLoader()
     const Kernel = new PerlinaBotKernel({
         config,
         logger: rootLogger,

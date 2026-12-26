@@ -1,141 +1,62 @@
+import type { PerlinaBotPlugin } from './types'
 import fg from 'fast-glob'
 import path from 'node:path'
-import fs from 'node:fs/promises'
-import { readYamlFile } from '@core/helpers'
-import {
-    PerlinaBotPluginMetaSchema,
-    type PerlinaBotLoadedPlugin,
-    type PerlinaBotPluginType,
-} from './types'
-import { pathToFileURL } from 'node:url'
-import type { PerlinaBotBasicConfig } from '@core/config'
-import type { PerlinaBotLogger } from '@core/logger'
-import { isZodSchema } from './utils'
+import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
 
-async function searchPlugins(
-    pluginType: PerlinaBotPluginType,
-    logger: PerlinaBotLogger,
-) {
-    const subDir = pluginType === 'Bundled-Plugin' ? 'bundled' : 'external'
-    const files = await fg(`src/plugin/${subDir}/*/meta.yaml`, {
-        absolute: true,
-        onlyFiles: true,
-    })
-    const plugins: { dir: string; meta: string; entry: string }[] = []
-    for (const file of files) {
-        const dirname = path.dirname(file)
-        const entry = path.join(dirname, 'main.ts')
-        try {
-            await fs.access(entry)
-            plugins.push({
-                dir: dirname,
-                meta: file,
-                entry: entry,
-            })
-        } catch (error) {
-            logger.warn(
-                '插件入口不可用',
-                {
-                    type: pluginType,
-                    dir: dirname,
-                    entry,
-                },
-                error,
-            )
-        }
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+async function load(
+    entry: string,
+    reserved: boolean,
+): Promise<PerlinaBotPlugin> {
+    const module = await import(entry)
+    const name = String(module['name'] ?? path.basename(path.dirname(entry)))
+    const candidate = module['apply'] ?? module['default'] ?? module
+    const apply =
+        typeof candidate === 'function' ? candidate : candidate?.['apply']
+    if (!apply || typeof apply !== 'function') {
+        throw TypeError(`Invalid plugin ${name}`)
     }
-
-    return plugins
+    const schema = module['schema'] ?? module['Schema']
+    if (!schema) return { name, apply, reserved }
+    if (!(schema instanceof z.ZodType)) {
+        throw TypeError(`Invalid plugin schema in ${name}`)
+    }
+    return { name, apply, schema, reserved }
 }
+export async function pluginLoader(): Promise<PerlinaBotPlugin[]> {
+    const builtin = await fg('*/main.ts', {
+        absolute: true,
+        cwd: path.resolve(__dirname, '..', 'builtin'),
+        ignore: ['**/node_modules/**', '**/*.d.ts'],
+    })
 
-export async function pluginLoader(
-    pluginType: PerlinaBotPluginType,
-    instances: PerlinaBotBasicConfig['plugins'],
-    logger: PerlinaBotLogger,
-) {
-    const dirs = await searchPlugins(pluginType, logger)
-    const plugins: PerlinaBotLoadedPlugin[] = []
-    for (const pluginDirs of dirs) {
+    const external = await fg('*/main.ts', {
+        absolute: true,
+        cwd: path.resolve(__dirname, '..', '..', 'plugin'),
+        ignore: ['**/node_modules/**', '**/*.d.ts'],
+    })
+
+    const plugins = []
+    for (const pluginPath of builtin) {
         try {
-            const meta = await readYamlFile(
-                pluginDirs.meta,
-                PerlinaBotPluginMetaSchema,
-            )
-            const absolute = pathToFileURL(pluginDirs.entry).href
-            const module = await import(absolute)
-            const apply = module[meta.Export]
-            const schema = module['Schema']
-
-            if (typeof apply !== 'function') {
-                throw new TypeError(
-                    `${absolute} 中的导出 ${meta.Export} 不是函数 `,
-                )
-            }
-
-            const configured = instances[meta.Name]
-            const explicit = configured !== undefined
-            const entries = configured ? [...configured] : [{ id: meta.Name }]
-            const limit = meta.MaxInstance ?? entries.length
-            if (entries.length > limit) {
-                logger.warn('插件实例数超出上限，已跳过多余实例', {
-                    name: meta.Name,
-                    limit,
-                    configured: entries.length,
-                })
-            }
-
-            const seen = new Set<string>()
-            for (const entry of entries.slice(0, limit)) {
-                if (seen.has(entry.id)) {
-                    logger.warn('插件实例 id 重复，已跳过', {
-                        name: meta.Name,
-                        id: entry.id,
-                    })
-                    continue
-                }
-
-                seen.add(entry.id)
-
-                const { id, ...rawConfig } = entry
-
-                let config: unknown = rawConfig
-                if (isZodSchema(schema)) {
-                    try {
-                        config = schema.parse(rawConfig)
-                    } catch (error) {
-                        logger.warn(
-                            explicit
-                                ? '插件配置无效，已跳过'
-                                : '插件未配置，已跳过',
-                            {
-                                name: meta.Name,
-                                id,
-                            },
-                            error,
-                        )
-                        continue
-                    }
-                }
-
-                plugins.push({
-                    name: meta.Name,
-                    id,
-                    plugin: apply,
-                    config,
-                })
-            }
-        } catch (error) {
-            logger.warn(
-                '插件加载失败，已跳过',
-                {
-                    type: pluginType,
-                    dir: pluginDirs.dir,
-                    entry: pluginDirs.entry,
-                },
-                error,
+            const plugin = await load(pluginPath, true)
+            plugins.push(plugin)
+        } catch {
+            console.error(
+                `Failed to load plugin ${path.basename(path.dirname(pluginPath))}.`,
             )
         }
     }
-
+    for (const pluginPath of external) {
+        try {
+            const plugin = await load(pluginPath, false)
+            plugins.push(plugin)
+        } catch {
+            console.error(
+                `Failed to load plugin ${path.basename(path.dirname(pluginPath))}.`,
+            )
+        }
+    }
     return plugins
 }

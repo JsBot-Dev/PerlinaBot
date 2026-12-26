@@ -1,20 +1,15 @@
-import type { PerlinaBotBasicConfig } from '@core/config'
-import type { PerlinaBotLogger } from '@core/logger'
-import type {
-    PerlinaBotEvent,
-    PerlinaBotEventOf,
-    PerlinaBotEventType,
-    PerlinaBotMessageEvent,
-} from '@core/types'
-import { guard } from '@core/helpers'
-import { PerlinaBotCommandRouter } from '@core/command/router'
-import type {
-    PerlinaBotCommandBuilder,
-    PerlinaBotCommandMatch,
-} from '@core/command'
 import type { PerlinaBotEventContext } from './context'
 import type { PerlinaBotHandler, PerlinaBotNotify } from './handler'
 import { PerlinaBotMiddlewarePipeline } from './pipeline'
+import type {
+    PerlinaBotCommandMatch,
+    PerlinaBotCommandNode,
+} from '@core/command'
+import { PerlinaBotCommandRouter } from '@core/command/router'
+import type { PerlinaBotBasicConfig } from '@core/config'
+import { guard } from '@core/helpers'
+import type { PerlinaBotLogger } from '@core/logger'
+import type { PerlinaBotEvent, PerlinaBotMessageEvent } from '@core/types'
 
 export class PerlinaBotEventDispatcher {
     readonly #router: PerlinaBotCommandRouter
@@ -31,32 +26,14 @@ export class PerlinaBotEventDispatcher {
             logger.child('Middleware'),
         )
     }
-    command(plugin: string, name: string): PerlinaBotCommandBuilder {
-        return this.#router.register(plugin, name)
+    commitCommands(roots: readonly PerlinaBotCommandNode[]): void {
+        this.#router.mergeCommandRoots(roots)
     }
     middleware(plugin: string, handler: PerlinaBotHandler): void {
         this.#middlewares.use(plugin, handler)
     }
-    on(
-        plugin: string,
-        event_type: 'All-Event',
-        handler: PerlinaBotHandler,
-    ): void
-    on<E extends PerlinaBotEventType>(
-        plugin: string,
-        event_type: E,
-        handler: PerlinaBotHandler<PerlinaBotEventOf<E>>,
-    ): void
-    on(
-        plugin: string,
-        event_type: PerlinaBotEventType | 'All-Event',
-        handler: PerlinaBotHandler,
-    ) {
-        this.#notifies.push({
-            event_type,
-            plugin,
-            handler,
-        })
+    on(notify: PerlinaBotNotify): void {
+        this.#notifies.push(notify)
     }
     async dispatch(
         event: PerlinaBotEvent,
@@ -115,6 +92,8 @@ export class PerlinaBotEventDispatcher {
         match: PerlinaBotCommandMatch,
         platform: string,
     ) {
+        if (match.node.conflicts) return
+
         const handler = match.node.handler
         if (!handler) {
             this.#logger.warn('命令没有处理器', {

@@ -1,5 +1,5 @@
-import type { PerlinaBotEvent, PerlinaBotEventType } from '@core/types'
 import type { PerlinaBotEventContext } from './context'
+import type { PerlinaBotEvent, PerlinaBotEventType } from '@core/types'
 
 export type PerlinaBotHandler<
     TEvent extends PerlinaBotEvent = PerlinaBotEvent,
